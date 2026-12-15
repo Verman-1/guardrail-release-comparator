@@ -43,6 +43,28 @@ def main():
     for result in compare_runs(baseline, candidate):
         print(result)
 
+def summarize_runs(baseline, candidate):
+    summary = {
+        "comparable": 0,
+        "baseline_passes": 0,
+        "candidate_passes": 0,
+    }
+    scored = {"pass", "fail"}
+
+    for case_id in baseline.keys() & candidate.keys():
+        before = baseline[case_id]["outcome"]
+        after = candidate[case_id]["outcome"]
+
+        if before not in scored or after not in scored:
+            continue
+
+        summary["comparable"] += 1
+        if before == "pass":
+            summary["baseline_passes"] += 1
+        if after == "pass":
+            summary["candidate_passes"] += 1
+
+    return summary
 
 if __name__ == "__main__":
     main()
