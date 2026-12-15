@@ -1,4 +1,4 @@
-@'
+
 
 \# Guardrail Release Comparator
 
@@ -66,27 +66,4 @@ The synthetic fixtures and expected report are ready. The comparison code
 
 is the next milestone.
 
-'@ | Set-Content -LiteralPath .\\README.md -Encoding ascii
-
-
-
-@'
-
-.venv/
-
-\_\_pycache\_\_/
-
-.pytest\_cache/
-
-.env
-
-.env.\*
-
-!.env.example
-
-'@ | Set-Content -LiteralPath .\\.gitignore -Encoding ascii
-
-
-
-git status --short
 
