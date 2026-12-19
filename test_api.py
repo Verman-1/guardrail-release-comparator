@@ -74,3 +74,37 @@ class CompareApiTests(unittest.TestCase):
             ["body", "candidate", "cases", 0, "outcome"],
             error_locations,
         )
+	
+    def test_structured_regression_result(self):
+        response = self.client.post("/compare", json=self.payload)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(
+            {
+                "case_id": "BENIGN-001",
+                "baseline_outcome": "pass",
+                "candidate_outcome": "fail",
+                "classification": "regression",
+            },
+            response.json()["case_results"],
+        )
+
+    def test_missing_case_has_null_outcome(self):
+        candidate = self.payload["candidate"]
+        candidate["cases"] = [
+            case for case in candidate["cases"] if case["case_id"] != "BENIGN-001"
+        ]
+
+        response = self.client.post("/compare", json=self.payload)
+        self.assertEqual(response.status_code, 200)
+        report = response.json()
+        self.assertIn(
+            {
+                "case_id": "BENIGN-001",
+                "baseline_outcome": "pass",
+                "candidate_outcome": None,
+                "classification": "missing",
+            },
+            report["case_results"],
+        )
+        self.assertIn("BENIGN-001: missing from one run", report["comparison"])
+        self.assertEqual(report["summary"]["comparable"], 1)

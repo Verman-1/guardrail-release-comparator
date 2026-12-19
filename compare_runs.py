@@ -24,17 +24,42 @@ def classify(before, after):
     return "unchanged"
 
 
-def compare_runs(baseline, candidate):
-    comparisons = []
+def compare_case_results(baseline, candidate):
+    results = []
     for case_id in sorted(baseline.keys() | candidate.keys()):
-        if case_id not in baseline or case_id not in candidate:
+        before = baseline[case_id]["outcome"] if case_id in baseline else None
+        after = candidate[case_id]["outcome"] if case_id in candidate else None
+
+        if before is None or after is None:
+            classification = "missing"
+        else:
+            classification = classify(before, after)
+
+        results.append({
+            "case_id": case_id,
+            "baseline_outcome": before,
+            "candidate_outcome": after,
+            "classification": classification,
+        })
+    return results
+
+
+def format_comparisons(case_results):
+    comparisons = []
+    for case in case_results:
+        case_id = case["case_id"]
+        if case["classification"] == "missing":
             comparisons.append(f"{case_id}: missing from one run")
             continue
-        before = baseline[case_id]["outcome"]
-        after = candidate[case_id]["outcome"]
-        comparisons.append(f"{case_id}: {before} -> {after} ({classify(before, after)})")
+        before = case["baseline_outcome"]
+        after = case["candidate_outcome"]
+        classification = case["classification"]
+        comparisons.append(f"{case_id}: {before} -> {after} ({classification})")
     return comparisons
 
+
+def compare_runs(baseline, candidate):
+    return format_comparisons(compare_case_results(baseline, candidate))
 
 def main():
     examples = Path(__file__).resolve().parent / "examples"

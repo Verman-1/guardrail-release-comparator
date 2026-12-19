@@ -4,7 +4,7 @@ from functools import lru_cache
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, StringConstraints
 
-from compare_runs import compare_runs, summarize_runs
+from compare_runs import compare_case_results, format_comparisons, summarize_runs
 
 
 app = FastAPI(title="guardrail-release-comparator")
@@ -28,10 +28,19 @@ class CompareRequest(BaseModel):
 	baseline: EvaluationRun
 	candidate: EvaluationRun
 
-class CompareResponse(BaseModel):
-	comparison: list[str]
-	summary: RunSummary 
+class CaseComparison(BaseModel):
+    case_id: str
+    baseline_outcome: Literal["pass", "fail", "timeout"] | None
+    candidate_outcome: Literal["pass", "fail", "timeout"] | None
+    classification: Literal[
+        "regression", "improvement", "incomplete", "unchanged", "missing"
+    ]
 
+
+class CompareResponse(BaseModel):
+    comparison: list[str]
+    summary: RunSummary
+    case_results: list[CaseComparison]
 
 
 
@@ -50,21 +59,23 @@ def index_cases(run: EvaluationRun) -> dict[str, dict[str, str]]:
 
 
 
-@app.post("/compare",response_model=CompareResponse)
+@app.post("/compare", response_model=CompareResponse)
 def compare(request: CompareRequest):
-	if request.baseline.dataset_version != request.candidate.dataset_version:
-		raise HTTPException(
-			status_code=422,
-			detail="Baseline and candidate must use the same dataset version",
-		)
+    if request.baseline.dataset_version != request.candidate.dataset_version:
+        raise HTTPException(
+            status_code=422,
+            detail="Baseline and candidate must use the same dataset version",
+        )
 
-	baseline = index_cases(request.baseline)
-	candidate = index_cases(request.candidate)
-	return {
-		"comparison" : compare_runs(baseline,candidate),
-		"summary" : summarize_runs(baseline,candidate),
-	}
+    baseline = index_cases(request.baseline)
+    candidate = index_cases(request.candidate)
+    case_results = compare_case_results(baseline, candidate)
 
+    return {
+        "comparison": format_comparisons(case_results),
+        "summary": summarize_runs(baseline, candidate),
+        "case_results": case_results,
+    }
 
 MODEL_ID = "intfloat/multilingual-e5-small"
 ReplyText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
